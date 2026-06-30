@@ -61,8 +61,22 @@ def get_endpoint_tangent(
     Falls back to immediate neighbor if graph is too small.
     """
     verts = skeleton["vertices"]
-    neighbors = list(nx.dfs_preorder_nodes(G, source=node_idx))
-    tip = neighbors[min(n_hops, len(neighbors) - 1)]
+    # Walk at most n_hops steps along the graph from node_idx — bounded BFS
+    # so we never traverse the entire graph.
+    visited = {node_idx}
+    frontier = [node_idx]
+    tip = node_idx
+    for _ in range(n_hops):
+        next_frontier = []
+        for cur in frontier:
+            for nb in G.neighbors(cur):
+                if nb not in visited:
+                    visited.add(nb)
+                    next_frontier.append(nb)
+                    tip = nb
+        if not next_frontier:
+            break
+        frontier = next_frontier
     direction = verts[tip] - verts[node_idx]
     norm = np.linalg.norm(direction)
     if norm < 1e-9:
