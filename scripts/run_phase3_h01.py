@@ -114,6 +114,7 @@ def eval_full(
     endpoint_positions: np.ndarray,
     rng: np.random.Generator,
     thresholds: AbstentionThresholds,
+    max_dist_nm: float = MAX_DIST_NM,
 ) -> list[EvalRecord]:
 
     all_tangents = np.array([e.tangent for e in all_endpoints])
@@ -127,7 +128,7 @@ def eval_full(
             query_tangent=proximal.tangent,
             candidate_positions=endpoint_positions[other_mask],
             candidate_tangents=all_tangents[other_mask],
-            max_dist_nm=MAX_DIST_NM,
+            max_dist_nm=max_dist_nm,
             max_angle_deg=MAX_ANGLE_DEG,
         )
         gated_idxs = np.where(other_mask)[0][gate]
@@ -315,6 +316,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-dir", default="/tmp/h01_cache")
     parser.add_argument("--n-neurons", type=int, default=20)
+    parser.add_argument("--max-dist-nm", type=float, default=MAX_DIST_NM)
     parser.add_argument("--geom-margin-lo", type=float, default=0.05)
     parser.add_argument("--geom-margin-hi", type=float, default=0.15)
     args = parser.parse_args()
@@ -347,7 +349,7 @@ def main():
     print(f"  {len(gt_triples)} (proximal, distal, gap) triples")
 
     # ── 4. Scorers and calibration ───────────────────────────────────────
-    geom  = GeometryScorer(dist_scale_nm=MAX_DIST_NM / 2)
+    geom  = GeometryScorer(dist_scale_nm=args.max_dist_nm / 2)
     segclr = SegCLRScorer()
     ensemble = EnsembleScorer([
         ScorerWeight(geom,   0.3),
@@ -365,11 +367,14 @@ def main():
     # ── 5. Full evaluation ───────────────────────────────────────────────
     print("\nRunning full evaluation ...")
     records_segclr   = eval_full(segclr, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_segclr)
+                                 endpoint_positions, rng, thresholds_segclr,
+                                 max_dist_nm=args.max_dist_nm)
     records_geom     = eval_full(geom, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_geom)
+                                 endpoint_positions, rng, thresholds_geom,
+                                 max_dist_nm=args.max_dist_nm)
     records_ensemble = eval_full(ensemble, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_ensemble)
+                                 endpoint_positions, rng, thresholds_ensemble,
+                                 max_dist_nm=args.max_dist_nm)
     print(f"  {len(records_segclr)} eval records")
 
     # ── 6. Print results ─────────────────────────────────────────────────
