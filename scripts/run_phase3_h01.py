@@ -53,7 +53,6 @@ GAP_SECTIONS   = [1, 2, 5, 10]
 SECTION_NM     = 33.0
 MAX_DIST_NM    = 20_000.0
 MAX_ANGLE_DEG  = 45.0
-N_DISTRACTORS  = 49
 TARGET_PREC    = 0.95
 
 
@@ -115,7 +114,6 @@ def eval_full(
     endpoint_positions: np.ndarray,
     rng: np.random.Generator,
     thresholds: AbstentionThresholds,
-    n_distractors: int = N_DISTRACTORS,
 ) -> list[EvalRecord]:
 
     all_tangents = np.array([e.tangent for e in all_endpoints])
@@ -136,9 +134,7 @@ def eval_full(
         if len(gated_idxs) < 2:
             continue
 
-        n_dist = min(n_distractors, len(gated_idxs))
-        chosen = rng.choice(gated_idxs, size=n_dist, replace=False)
-        distractors = [all_endpoints[i] for i in chosen]
+        distractors = [all_endpoints[i] for i in gated_idxs]
 
         # Candidate pool: true match first
         true_pair = CandidatePair(query=proximal, target=distal,
@@ -319,7 +315,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-dir", default="/tmp/h01_cache")
     parser.add_argument("--n-neurons", type=int, default=20)
-    parser.add_argument("--n-distractors", type=int, default=49)
     parser.add_argument("--geom-margin-lo", type=float, default=0.05)
     parser.add_argument("--geom-margin-hi", type=float, default=0.15)
     args = parser.parse_args()
@@ -370,14 +365,11 @@ def main():
     # ── 5. Full evaluation ───────────────────────────────────────────────
     print("\nRunning full evaluation ...")
     records_segclr   = eval_full(segclr, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_segclr,
-                                 n_distractors=args.n_distractors)
+                                 endpoint_positions, rng, thresholds_segclr)
     records_geom     = eval_full(geom, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_geom,
-                                 n_distractors=args.n_distractors)
+                                 endpoint_positions, rng, thresholds_geom)
     records_ensemble = eval_full(ensemble, geom, gt_triples, all_endpoints,
-                                 endpoint_positions, rng, thresholds_ensemble,
-                                 n_distractors=args.n_distractors)
+                                 endpoint_positions, rng, thresholds_ensemble)
     print(f"  {len(records_segclr)} eval records")
 
     # ── 6. Print results ─────────────────────────────────────────────────
